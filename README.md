@@ -6,15 +6,19 @@
 
 A modern web-based graphical user interface for the PM2 process manager, built with TypeScript, Tailwind CSS, and React.
 
-## v1.16.0
+## v1.16.1
 
-Install or configure the featured pm2-notifier module, open its setup guide, and manage modules with scoped package names.
+PM2 starts your app with the Python interpreter you enter. With auto setup enabled, dependencies install into the same virtual environment.
 
 Install or upgrade:
 
 ```sh
-npm install -g ezpm2gui@1.16.0
+npm install -g ezpm2gui@1.16.1
 ```
+
+## v1.16.0
+
+Install or configure the featured pm2-notifier module, open its setup guide, and manage modules with scoped package names.
 
 ## v1.15.0
 

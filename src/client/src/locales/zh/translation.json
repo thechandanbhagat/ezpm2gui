@@ -724,6 +724,8 @@
     "cpuUsage": "CPU 使用率"
   },
   "whatsNew": {
+    "pythonDeployTitle": "Python 虚拟环境",
+    "pythonDeployDesc": "PM2 使用你指定的 Python 解释器启动应用。启用自动设置后，依赖项也会安装到同一个虚拟环境中。",
     "title": "新功能",
     "subtitle": "EZ PM2 GUI · 2026年10月",
     "fullChangelog": "完整更新日志",

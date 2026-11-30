@@ -6,15 +6,19 @@
 
 一个现代化的 PM2 进程管理器 Web 图形界面，基于 TypeScript、Tailwind CSS 和 React 构建。
 
-## v1.16.0
+## v1.16.1
 
-安装或配置精选的 pm2-notifier 模块，打开设置指南，并管理带作用域的模块包。
+PM2 使用你指定的 Python 解释器启动应用。启用自动设置后，依赖项也会安装到同一个虚拟环境中。
 
 安装或升级：
 
 ```sh
-npm install -g ezpm2gui@1.16.0
+npm install -g ezpm2gui@1.16.1
 ```
+
+## v1.16.0
+
+安装或配置精选的 pm2-notifier 模块，打开设置指南，并管理带作用域的模块包。
 
 ## v1.15.0
 
