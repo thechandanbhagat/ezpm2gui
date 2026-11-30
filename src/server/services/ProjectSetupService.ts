@@ -32,6 +32,7 @@ export interface ProjectConfig {
 export interface SetupStep {
   name: string;
   command: string;
+  args?: string[];
   description: string;
   required: boolean;
   conditional?: string;
@@ -144,7 +145,12 @@ export class ProjectSetupService {
     return null;
   }
 
-  public async setupProject(projectPath: string, projectType: string, onLog?: (msg: string) => void): Promise<SetupResult> {
+  public async setupProject(
+    projectPath: string,
+    projectType: string,
+    onLog?: (msg: string) => void,
+    pythonInterpreter?: string
+  ): Promise<SetupResult> {
     this.log(`Starting setup for ${projectType} project at: ${projectPath}`);
     onLog?.(`Starting ${projectType} project setup at: ${projectPath}`);
 
@@ -161,12 +167,15 @@ export class ProjectSetupService {
       environment: { ...config.setup.environment }
     };
 
+    const venvInterpreter = pythonInterpreter || path.resolve(
+      projectPath, 'venv', os.platform() === 'win32' ? 'Scripts/python.exe' : 'bin/python'
+    );
     for (const step of config.setup.steps) {
       const stepStart = Date.now();
 
       try {
         // Check if step should be skipped
-        if (this.shouldSkipStep(step, projectPath)) {
+        if (this.shouldSkipStep(step, projectPath, pythonInterpreter)) {
           onLog?.(`[SKIP] ${step.name}`);
           result.steps.push({
             name: step.name,
@@ -180,7 +189,8 @@ export class ProjectSetupService {
 
         this.log(`Executing step: ${step.name}`);
         onLog?.(`\n[STEP] ${step.name}`);
-        const stepResult = await this.executeStep(step, projectPath, result.environment, onLog);
+        const executable = step.useVenv ? venvInterpreter : pythonInterpreter;
+        const stepResult = await this.executeStep(step, projectPath, result.environment, onLog, executable);
         const duration = Date.now() - stepStart;
         
         result.steps.push({
@@ -225,15 +235,8 @@ export class ProjectSetupService {
 
     // Set interpreter path for Python projects
     if (projectType === 'python' && result.success) {
-      const platform = os.platform();
-      const venvPath = platform === 'win32'
-        ? path.join(projectPath, 'venv', 'Scripts', 'python.exe')
-        : path.join(projectPath, 'venv', 'bin', 'python');
-
-      if (fs.existsSync(venvPath)) {
-        result.interpreterPath = venvPath;
-        result.environment.PYTHON_INTERPRETER = venvPath;
-      }
+      result.interpreterPath = venvInterpreter;
+      result.environment.PYTHON_INTERPRETER = venvInterpreter;
     }
 
     // Validate the setup (advisory only — step success/failure is the real gate)
@@ -247,7 +250,7 @@ export class ProjectSetupService {
     return result;
   }
 
-  private shouldSkipStep(step: SetupStep, projectPath: string): boolean {
+  private shouldSkipStep(step: SetupStep, projectPath: string, pythonInterpreter?: string): boolean {
     // Check platform
     if (step.platform) {
       const currentPlatform = os.platform() === 'win32' ? 'win32' : 'unix';
@@ -259,6 +262,9 @@ export class ProjectSetupService {
     // Check conditional requirements
     if (step.conditional) {
       switch (step.conditional) {
+        case 'needs_venv':
+          return Boolean(pythonInterpreter);
+
         case 'build_script_exists':
           try {
             const packageJsonPath = path.join(projectPath, 'package.json');
@@ -305,27 +311,28 @@ export class ProjectSetupService {
 
     return false;
   }
-  private async executeStep(step: SetupStep, projectPath: string, environment: Record<string, string>, onLog?: (msg: string) => void): Promise<Omit<StepResult, 'duration'>> {
+
+  private async executeStep(
+    step: SetupStep,
+    projectPath: string,
+    environment: Record<string, string>,
+    onLog?: (msg: string) => void,
+    executable?: string
+  ): Promise<Omit<StepResult, 'duration'>> {
     const workingDir = step.workingDirectory === 'project' ? projectPath : process.cwd();
-    let command = step.command;
-    
-    // Handle virtual environment activation for Python
-    if (step.useVenv && os.platform() === 'win32') {
-      const venvActivate = path.join(projectPath, 'venv', 'Scripts', 'Activate.ps1');
-      if (fs.existsSync(venvActivate)) {
-        command = `& "${venvActivate}"; ${command}`;
-      }
+    let program = executable || step.command;
+    let args = step.args;
+    if (!args) {
+      // Legacy command strings use a Windows shell. Argument lists run the executable directly.
+      const usePowerShell = step.command.includes('&') || step.command.includes(';');
+      program = usePowerShell ? 'powershell.exe' : 'cmd.exe';
+      args = usePowerShell ? ['-ExecutionPolicy', 'Bypass', '-Command', step.command] : ['/c', step.command];
     }
 
     return new Promise((resolve) => {
       const timeout = step.timeout || 300000; // 5 minutes default
       
-      // Use cmd for simpler commands, powershell for complex ones
-      const isComplexCommand = command.includes('&') || command.includes(';') || step.useVenv;
-      const shell = isComplexCommand ? 'powershell.exe' : 'cmd.exe';
-      const shellArgs = isComplexCommand ? ['-ExecutionPolicy', 'Bypass', '-Command', command] : ['/c', command];
-      
-      const child = spawn(shell, shellArgs, {
+      const child = spawn(program, args, {
         cwd: workingDir,
         env: { ...process.env, ...environment },
         stdio: 'pipe',
