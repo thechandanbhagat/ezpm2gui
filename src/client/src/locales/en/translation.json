@@ -742,6 +742,8 @@
     "cpuUsage": "CPU Usage"
   },
   "whatsNew": {
+    "pythonDeployTitle": "Python virtual environments",
+    "pythonDeployDesc": "PM2 starts your app with the Python interpreter you enter. With auto setup enabled, dependencies install into the same virtual environment.",
     "title": "What's New",
     "subtitle": "EZ PM2 GUI · October 2026",
     "fullChangelog": "Full changelog",

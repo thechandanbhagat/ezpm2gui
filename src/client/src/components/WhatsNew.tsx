@@ -4,6 +4,7 @@ import {
   CircleStackIcon,
   ClockIcon,
   CpuChipIcon,
+  CommandLineIcon,
   SparklesIcon,
   SignalIcon,
   DocumentMagnifyingGlassIcon,
@@ -32,10 +33,10 @@ interface Release {
 }
 
 // @group Constants : Changelog data
-const RELEASES: Release[] = [
+const PREVIOUS_RELEASES: Release[] = [
   {
-    version: APP_RELEASE_VERSION,
-    date: APP_RELEASE_DATE,
+    version: '1.16.0',
+    date: 'November 2026',
     headline: "Featured PM2 modules",
     changes: [
       {
@@ -265,6 +266,19 @@ const TAG_STYLES: Record<ChangeItem['tag'], string> = {
 // @group Component : What's New changelog page
 const WhatsNew: React.FC = () => {
   const { t } = useTranslation();
+  const pythonDeployTitle = t('whatsNew.pythonDeployTitle');
+  const currentRelease: Release = {
+    version: APP_RELEASE_VERSION,
+    date: APP_RELEASE_DATE,
+    headline: pythonDeployTitle,
+    changes: [{
+      title: pythonDeployTitle,
+      description: t('whatsNew.pythonDeployDesc'),
+      icon: CommandLineIcon,
+      color: 'text-[#22d3ee]',
+      tag: 'Fix',
+    }],
+  };
   return (
     <div className="max-w-3xl mx-auto px-4 py-6">
 
@@ -277,7 +291,7 @@ const WhatsNew: React.FC = () => {
       </div>
 
       {/* ── Releases ── */}
-      {RELEASES.map((release) => (
+      {[currentRelease, ...PREVIOUS_RELEASES].map((release) => (
         <div key={release.version} className="mb-10">
 
           {/* Version header */}

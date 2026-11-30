@@ -6,6 +6,12 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ---
 
+## [1.16.1] - 2026-11-30
+
+### Fixed
+
+- PM2 starts your app with the Python interpreter you enter. With auto setup enabled, dependencies install into the same virtual environment.
+
 ## [1.16.0] - 2026-11-25
 
 ### Added

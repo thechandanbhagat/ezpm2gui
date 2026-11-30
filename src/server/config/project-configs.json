@@ -70,36 +70,24 @@
         "steps": [
           {
             "name": "Check Python version",
-            "command": "python --version",
+            "command": "python",
+            "args": ["--version"],
             "description": "Verifying Python installation",
             "required": true
           },
           {
             "name": "Create virtual environment",
-            "command": "python -m venv venv",
+            "command": "python",
+            "args": ["-m", "venv", "venv"],
             "description": "Creating Python virtual environment",
             "required": true,
-            "workingDirectory": "project"
-          },
-          {
-            "name": "Activate virtual environment (Windows)",
-            "command": ".\\venv\\Scripts\\Activate.ps1",
-            "description": "Activating virtual environment",
-            "required": true,
-            "platform": "win32",
-            "workingDirectory": "project"
-          },
-          {
-            "name": "Activate virtual environment (Unix)",
-            "command": "source venv/bin/activate",
-            "description": "Activating virtual environment",
-            "required": true,
-            "platform": "unix",
+            "conditional": "needs_venv",
             "workingDirectory": "project"
           },
           {
             "name": "Upgrade pip",
-            "command": "python -m pip install --upgrade pip",
+            "command": "python",
+            "args": ["-m", "pip", "install", "--upgrade", "pip"],
             "description": "Upgrading pip",
             "required": true,
             "workingDirectory": "project",
@@ -107,7 +95,8 @@
           },
           {
             "name": "Install requirements",
-            "command": "pip install -r requirements.txt",
+            "command": "python",
+            "args": ["-m", "pip", "install", "-r", "requirements.txt"],
             "description": "Installing Python dependencies",
             "required": true,
             "conditional": "requirements_exists",
@@ -116,7 +105,8 @@
           },
           {
             "name": "Install from pyproject.toml",
-            "command": "pip install -e .",
+            "command": "python",
+            "args": ["-m", "pip", "install", "-e", "."],
             "description": "Installing from pyproject.toml",
             "required": true,
             "conditional": "pyproject_exists",
@@ -131,10 +121,6 @@
       },
       "validation": {
         "checks": [
-          {
-            "name": "Virtual environment created",
-            "directory": "venv"
-          },
           {
             "name": "Requirements file exists",
             "file": "requirements.txt",

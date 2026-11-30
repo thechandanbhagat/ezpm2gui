@@ -2,7 +2,7 @@ import { Router } from 'express';
 import pm2 from 'pm2';
 import path from 'path';
 import fs from 'fs';
-import { projectSetupService } from '../services/ProjectSetupService';
+import { projectSetupService, type SetupResult } from '../services/ProjectSetupService';
 
 const router: Router = Router();
 
@@ -19,6 +19,7 @@ router.post('/', async (req, res) => {
     watch,
     max_memory_restart,
     env,
+    interpreter,
     appType,
     autoSetup = true
   } = req.body;
@@ -51,8 +52,7 @@ router.post('/', async (req, res) => {
   try {
     const projectPath = cwd || path.dirname(script);
     let finalEnv = env || {};
-    let interpreterPath = '';
-    let setupResult = null;
+    let setupResult: SetupResult | undefined;
 
     // Auto-detect project type
     let detectedType = appType;
@@ -63,11 +63,17 @@ router.post('/', async (req, res) => {
       }
     }
 
+    // Resolve relative interpreter paths from the project, preserving venv symlinks.
+    const requestedInterpreter = detectedType === 'python' && typeof interpreter === 'string' ? interpreter.trim() : '';
+    const pythonInterpreter = path.basename(requestedInterpreter) !== requestedInterpreter
+      ? path.resolve(projectPath, requestedInterpreter)
+      : requestedInterpreter || undefined;
+
     // Run project setup
     if (autoSetup && detectedType && ['node', 'python', 'dotnet'].includes(detectedType)) {
       log(`Running ${detectedType} project setup...`);
       try {
-        setupResult = await projectSetupService.setupProject(projectPath, detectedType, log);
+        setupResult = await projectSetupService.setupProject(projectPath, detectedType, log, pythonInterpreter);
 
         if (!setupResult.success) {
           return done(false, {
@@ -78,9 +84,6 @@ router.post('/', async (req, res) => {
         }
 
         finalEnv = { ...setupResult.environment, ...finalEnv };
-        if (setupResult.interpreterPath) {
-          interpreterPath = setupResult.interpreterPath;
-        }
       } catch (setupError) {
         return done(false, {
           error: 'Project setup failed',
@@ -103,6 +106,7 @@ router.post('/', async (req, res) => {
       env: finalEnv
     };
 
+    const interpreterPath = pythonInterpreter || setupResult?.interpreterPath;
     if (detectedType === 'python' && interpreterPath) {
       appConfig.interpreter = interpreterPath;
     } else if (detectedType === 'dotnet') {
